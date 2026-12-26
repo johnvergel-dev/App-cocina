@@ -1,8 +1,19 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
 export default defineConfig({
+  // Relative URLs: the same build works at a domain root, under a sub-path
+  // (GitHub Pages: /App-cocina/) and inside the Capacitor WebView.
+  base: './',
+
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+  },
+
   build: {
     target: 'es2020',           // No legacy polyfills → smaller output
     cssMinify: true,
@@ -36,18 +47,26 @@ export default defineConfig({
       manifest: {
         name:             'Mi Cocina',
         short_name:       'Mi Cocina',
-        description:      'Asistente personal de cocina y alimentación',
+        description:      'Despensa, lista de compras, recetas y nutrición — sin cuenta y sin conexión',
         lang:             'es',
         theme_color:      '#16a34a',
         background_color: '#f9fafb',
         display:          'standalone',
         orientation:      'portrait',
-        start_url:        '/',
+        start_url:        './',
+        scope:            './',
+        categories:       ['food', 'lifestyle', 'productivity'],
         icons: [
           { src: 'icon.svg',        sizes: 'any',     type: 'image/svg+xml'                    },
           { src: 'pwa-192.png',      sizes: '192x192', type: 'image/png'                        },
           { src: 'pwa-512.png',      sizes: '512x512', type: 'image/png'                        },
           { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'   },
+        ],
+        // Long-press shortcuts on the launcher icon
+        shortcuts: [
+          { name: 'Lista de compras', url: './#/compras' },
+          { name: 'Despensa',         url: './#/despensa' },
+          { name: 'Recetario',        url: './#/recetas' },
         ],
       },
     }),

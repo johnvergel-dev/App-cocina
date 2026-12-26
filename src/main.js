@@ -7,9 +7,21 @@ import './style.css'
 
 createApp(App).use(createPinia()).use(router).mount('#app')
 
-// Register Service Worker only in browser/PWA context.
-// Inside the Capacitor WebView all assets are already bundled in the APK —
-// registering the SW would just double-cache them in Cache Storage for no benefit.
-if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js', { scope: '/' })
+// Service worker: browser/PWA production builds only.
+//  - Inside the Capacitor WebView every asset already ships in the APK.
+//  - In `vite dev` there is no sw.js (the request would just log an error).
+if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
+  // A new worker takes over as soon as it installs (skipWaiting + clientsClaim).
+  // Reload once when that happens, otherwise this page keeps running the old
+  // bundle while its lazy-loaded chunks are gone from the cache.
+  const hadController = !!navigator.serviceWorker.controller
+  let reloaded = false
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return
+    reloaded = true
+    window.location.reload()
+  })
+  // Offline support is an extra: if the worker can't be registered (private mode,
+  // blocked storage) the app still works online, so don't surface it as an error.
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {})
 }
