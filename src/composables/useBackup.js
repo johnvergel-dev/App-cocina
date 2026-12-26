@@ -1,84 +1,72 @@
 import { db } from '../db/index'
+import { APP_TAG, TABLES, countRecords, mergeInto, readEnvelope } from '../lib/backup'
+import { toISODate } from '../lib/dates'
+import { useSettings } from './useSettings'
+import { useShare } from './useShare'
 
 /**
- * Local JSON backup — the only safety net for an offline-only app.
- * Exports every Dexie table into one file and restores it later
- * (merge by id, or full replace). No cloud, no account, no extra plugins:
- * uses the Web Share API on mobile (native share sheet) with a plain
- * download fallback on desktop.
+ * Local JSON backup — the only safety net for an app with no cloud and no account.
+ * Exports every table into one file (native share sheet on Android, share or
+ * download on the web) and restores it later.
  */
-const TABLES = ['profiles', 'products', 'shoppingItems', 'recipes', 'meals', 'mealPlans']
-const APP_TAG = 'mi-cocina'
+const dexieStore = {
+  all:    (table)            => db[table].toArray(),
+  add:    (table, row)       => db[table].add(row),
+  update: (table, id, patch) => db[table].update(id, patch),
+}
 
 export function useBackup() {
+  const settings = useSettings()
+  const { shareFile } = useShare()
+
   async function buildEnvelope() {
     const data = {}
     for (const t of TABLES) data[t] = await db[t].toArray()
     return { app: APP_TAG, schema: db.verno, exportedAt: new Date().toISOString(), data }
   }
 
-  function filename() {
-    return `mi-cocina-backup-${new Date().toISOString().split('T')[0]}.json`
-  }
-
-  function downloadJson(text, name) {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
-
+  /** @returns {Promise<{ status: 'shared'|'downloaded'|'cancelled', count: number }>} */
   async function exportAll() {
     const envelope = await buildEnvelope()
-    const text  = JSON.stringify(envelope, null, 2)
-    const name  = filename()
     const count = TABLES.reduce((s, t) => s + envelope.data[t].length, 0)
-
-    // Prefer the native share sheet (mobile browsers + WebView when supported);
-    // fall back to a direct download otherwise.
-    try {
-      const file = new File([text], name, { type: 'application/json' })
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Copia de Mi Cocina' })
-        return { count }
-      }
-    } catch (e) {
-      if (e && e.name === 'AbortError') return { count } // user dismissed the sheet
-      // any other error → fall through to download
-    }
-    downloadJson(text, name)
-    return { count }
-  }
-
-  async function readFile(file) {
-    const parsed = JSON.parse(await file.text())
-    if (!parsed || parsed.app !== APP_TAG || typeof parsed.data !== 'object') {
-      throw new Error('Archivo no válido')
-    }
-    return parsed
+    const status = await shareFile({
+      name: `mi-cocina-copia-${toISODate()}.json`,
+      text: JSON.stringify(envelope),
+      mime: 'application/json',
+      title: 'Copia de Mi Cocina',
+    })
+    if (status !== 'cancelled') settings.lastBackupAt = envelope.exportedAt
+    return { status, count }
   }
 
   /**
-   * @param {File} file
-   * @param {{ mode?: 'merge' | 'replace' }} opts
+   * Reads and validates a backup file without touching the database.
+   * @throws {import('../lib/backup').BackupError}
    */
-  async function importAll(file, { mode = 'merge' } = {}) {
-    const parsed  = await readFile(file)
-    const present = TABLES.filter(t => Array.isArray(parsed.data[t]))
-
-    await db.transaction('rw', present.map(t => db[t]), async () => {
-      for (const t of present) {
-        if (mode === 'replace') await db[t].clear()
-        if (parsed.data[t].length) await db[t].bulkPut(parsed.data[t])
-      }
-    })
-
-    return { count: present.reduce((s, t) => s + parsed.data[t].length, 0) }
+  async function inspect(file) {
+    const envelope = readEnvelope(await file.text())
+    return { ...envelope, counts: countRecords(envelope.data) }
   }
 
-  return { exportAll, importAll }
+  /**
+   * @param {Record<string, object[]>} data cleaned data from `inspect`
+   * @param {'merge'|'replace'} mode
+   * @returns {Promise<number>} how many records were written
+   */
+  async function restore(data, mode) {
+    const tables = TABLES.map(t => db[t])
+    if (mode === 'replace') {
+      await db.transaction('rw', tables, async () => {
+        for (const t of TABLES) {
+          await db[t].clear()
+          if (data[t].length) await db[t].bulkAdd(data[t])
+        }
+      })
+      return TABLES.reduce((s, t) => s + data[t].length, 0)
+    }
+    const { added } = await db.transaction('rw', tables, () => mergeInto(dexieStore, data))
+    return Object.values(added).reduce((s, n) => s + n, 0)
+  }
+
+  return { exportAll, inspect, restore }
 }
