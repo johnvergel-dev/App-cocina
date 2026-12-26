@@ -18,7 +18,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png" />
-  <img src="docs/screenshot-light.png" alt="Despensa, Recetario y Nutrición de Mi Cocina" width="100%" />
+  <img src="docs/screenshot-light.png" alt="Pantallas Hoy, receta y Nutrición de Mi Cocina" width="100%" />
 </picture>
 
 </div>
@@ -56,41 +56,54 @@ nativo en Android** (Capacitor) y como **PWA** desde cualquier navegador.
 
 ## ✨ Funcionalidades
 
+### 🏠 Hoy
+La pantalla que une todo: **qué usar primero** (lo que vence), el **menú del día**, **qué podés
+cocinar** con lo que hay en la despensa, cuánto falta comprar y las calorías de hoy. En el primer
+uso, cargá lo básico de tu despensa y 8 recetas de ejemplo en un minuto.
+
 ### 🥫 Despensa
 Productos con cantidad, unidad, foto y vencimiento. Modos **suelto/granel** y **multi-unidad**
-(paquetes sellados + unidad abierta). Estados automáticos **Disponible · Acabando · Se acabó**,
-escaneo de **código de barras** (BarcodeDetector nativo + ZXing de respaldo), foto comprimida a
-≈ 20 KB y aviso local 3 días antes de vencer.
+(paquetes sellados + unidad abierta). Tocá un producto y cambiá su estado, *abrí una* o marcá
+*se terminó* sin entrar al formulario. Filtro **Por vencer** (vencido · hoy · pronto), escaneo de
+**código de barras** (BarcodeDetector nativo + ZXing de respaldo, o escribiendo el código) y avisos
+3 días antes y el mismo día — también para la unidad abierta.
 
 ### 🛒 Compras
-Se llena sola: al marcar un producto como *se acabó* aparece en la lista. Sugerencias de lo que
-se está acabando, **swipe-to-delete** y limpieza de comprados de un toque.
+Se llena sola: lo que marcás como *se acabó* aparece en la lista. Alta rápida escribiendo,
+sugerencias desde la despensa, **deslizar para borrar** con deshacer, compartir la lista y
+**«Guardar la compra en la despensa»**: lo comprado vuelve a estar disponible, con su vencimiento.
 
 ### 📖 Recetario
 Fichas con ingredientes, pasos, etiquetas, dificultad, tiempo, calorías y **foto del resultado**.
-Ciclo de vida *por probar → aprobada / descartada* con estrellas. **Modo Cocina** que ilumina las
-recetas según lo que tienes en la despensa, filtros avanzados (incluir/excluir ingredientes) y
-descuento opcional de ingredientes al cocinar. Registra una receta como comida con un toque.
+Ciclo de vida *por probar → aprobada / descartada* con estrellas. **Cocina con lo que tengo** ordena
+las recetas según tu despensa y te dice qué falta. **Modo cocina paso a paso** con pantalla siempre
+encendida y temporizadores que salen del texto («hervir 10 minutos»). Porciones ajustables, pegar
+una receta desde un texto, compartirla y registrar lo cocinado como comida con un toque.
+
+### 📅 Menú semanal
+Desayuno, almuerzo y cena de cada día, con recetas enlazadas. Un toque arma **la lista de compras
+de la semana** con lo que falta en la despensa. Repetir la semana anterior, compartir e imprimir.
 
 ### 🥗 Nutrición & 📊 Métricas
-Registro de comidas con un **anillo de progreso** animado y meta calórica diaria (celebración
-háptica al alcanzarla). Gráfico de los últimos 7 días / 4 semanas, promedio kcal/día y días en meta.
+Registro de comidas de cualquier día con un **anillo de progreso** y meta diaria. Registrá con un
+toque lo planificado y lo que comés seguido. Gráfico de 7 o 30 días con banda de meta, promedio
+por día, días en meta y racha.
 
-### 📅 Planificador & 👤 Perfiles
-Menú semanal desayuno/almuerzo/cena con autocompletado de recetas aprobadas e impresión a PDF.
-Varios **perfiles** locales independientes, cada uno con su propia despensa, recetas y métricas.
-
-### 💾 Copia de seguridad · 🌗 Modo oscuro
-Exporta/importa **toda** tu información como un archivo JSON (combinar o reemplazar) para no perder
-nada al cambiar de teléfono. Tema claro/oscuro persistente que respeta la preferencia del sistema.
+### 👤 Perfiles · 💾 Copia de seguridad · 🌗 Modo oscuro
+Varios **perfiles** locales independientes (por ejemplo, otra casa). Guardá **toda** tu información
+en un archivo y restaurala después: *sumar* (no pisa nada y no duplica) o *reemplazar*. Todo lo que
+se borra se puede **deshacer**. Tema claro/oscuro que respeta la preferencia del sistema.
 
 ---
 
 ## 🔒 Privacidad por diseño
 
-Mi Cocina **no tiene servidores**. No se crea ninguna cuenta, no se envía telemetría y nada sale de
-tu dispositivo. La única forma de mover tus datos es la copia de seguridad JSON que tú controlas.
-El permiso de internet en Android solo existe por requisito del WebView; la app no lo usa para tus datos.
+Mi Cocina **no tiene servidores**. No se crea ninguna cuenta, no se envía telemetría y la app no
+manda tus datos a ningún lado. La única forma de moverlos es la copia de seguridad que tú controlas.
+El permiso de internet en Android solo existe por requisito del WebView; la cámara se usa para
+escanear códigos y tomar las fotos que elijas. (Si tienes activada la copia de seguridad de Android
+en tu cuenta de Google, el sistema puede incluir los datos de la app en esa copia cifrada.)
+Política completa: [`public/privacidad.html`](public/privacidad.html).
 
 ---
 
@@ -104,7 +117,8 @@ El permiso de internet en Android solo existe por requisito del WebView; la app 
 | Datos | Dexie.js 4 sobre IndexedDB |
 | Estado / Rutas | Pinia 3 · Vue Router 4 (hash) |
 | Escaneo | BarcodeDetector API + `@zxing/library` |
-| Nativo | Cámara, Hápticos, Notificaciones locales, Status bar |
+| Nativo | Cámara, Hápticos, Notificaciones locales, Status bar, App (botón atrás), Compartir, Archivos, Pantalla encendida |
+| Tests | `node:test` sobre la lógica pura (`src/lib`) — sin dependencias extra |
 
 **Sin backend. Sin Firebase. Sin APIs externas. Costo mensual: \$0.**
 
@@ -120,10 +134,14 @@ npm run dev          # http://localhost:5173
 ```
 
 ```bash
+npm test             # tests de la lógica (fechas, coincidencia de ingredientes, despensa, copias…)
 npm run build        # PWA estática → dist/
 npm run build:android# build + sincroniza el proyecto Android
 npm run apk          # genera android/app/build/outputs/apk/debug/MiCocina.apk
 ```
+
+> ¿Vas a publicarla? **[docs/PUBLICAR.md](docs/PUBLICAR.md)** tiene la lista de pruebas en el
+> teléfono, la firma del paquete, los textos de la ficha y los formularios de Play Console.
 
 > Los íconos (launcher, adaptativo, splash y PWA) se generan desde `public/icon.svg`
 > con `node scripts/gen-icons.mjs` + `npx capacitor-assets generate --android`.
@@ -136,16 +154,21 @@ npm run apk          # genera android/app/build/outputs/apk/debug/MiCocina.apk
 ```
 cocina-app/
 ├── src/
-│   ├── components/   # AppIcon, BottomNav, BarcodeScanner, Toast, AnimatedNumber
-│   ├── composables/  # useTheme, useHaptics, useNotifications, useImageCompressor, useBackup, useToast
-│   ├── db/           # esquema Dexie (IndexedDB)
+│   ├── lib/          # lógica pura y testeada: fechas, coincidencia de nombres, despensa, recetas, nutrición, copias
+│   ├── services/     # escrituras con efectos: despensa ↔ lista de compras ↔ avisos
+│   ├── composables/  # useRouteState (hojas = historial), useNotifications, useShare, useBackup, useTimers, useTheme…
+│   ├── components/   # SheetModal, RecipeDetail, RecipeForm, CookMode, BarcodeScanner, PhotoField, BottomNav…
+│   ├── views/        # Hoy, Despensa, Compras, Recetario, Planificador, Nutrición, Métricas, Perfiles
+│   ├── data/         # productos básicos y recetas de ejemplo del primer uso
+│   ├── db/           # esquema Dexie (IndexedDB) y migraciones
 │   ├── stores/       # Pinia — profileStore
-│   ├── views/        # Despensa, Compras, Recetario, Nutrición, Métricas, Planificador, Perfiles
 │   ├── App.vue · main.js · style.css
+├── tests/            # node:test
+├── docs/             # PUBLICAR.md, capturas del README y de la tienda (docs/store/)
 ├── assets/           # fuentes de íconos para @capacitor/assets
 ├── scripts/          # gen-icons.mjs
 ├── android/          # proyecto nativo (Capacitor)
-└── public/           # íconos PWA + favicon
+└── public/           # íconos PWA, favicon y política de privacidad
 ```
 
 ---
@@ -156,8 +179,13 @@ cocina-app/
 - [x] Foto del resultado en recetas
 - [x] Registrar receta cocinada como comida
 - [x] Ícono y splash de marca propios
+- [x] Pantalla Hoy, modo cocina con temporizadores y menú semanal → lista de compras
+- [x] Compartir recetas, lista y menú como texto
+- [ ] Categorías / pasillos en la lista de compras
+- [ ] Macros (proteínas, carbohidratos, grasas) además de calorías
 - [ ] Compartir recetas como imagen o PDF
 - [ ] Widget de Android en pantalla de inicio
+- [ ] Otros idiomas (español neutro, inglés, portugués)
 - [ ] Soporte iOS (requiere Mac + Xcode)
 
 ---
